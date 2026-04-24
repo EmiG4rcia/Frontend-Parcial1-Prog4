@@ -1,6 +1,4 @@
-// ============================================================
-// INGREDIENTE MODAL COMPONENT
-// ============================================================
+
 
 import { useState, useEffect } from "react";
 import type { Ingrediente, IngredienteCreate } from "../types/ingrediente";

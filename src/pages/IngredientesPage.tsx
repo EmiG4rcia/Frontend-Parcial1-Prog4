@@ -1,6 +1,5 @@
-// ============================================================
-// INGREDIENTES PAGE
-// ============================================================
+
+
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -29,12 +28,14 @@ export default function IngredientesPage() {
 
   const crearMutation = useMutation({
     mutationFn: createIngrediente,
+    
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ingredientes"] });
     },
   });
 
   const actualizarMutation = useMutation({
+   
     mutationFn: ({ id, data }: { id: number; data: IngredienteCreate }) =>
       updateIngrediente(id, data),
     onSuccess: () => {

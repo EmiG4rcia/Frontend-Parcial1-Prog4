@@ -1,6 +1,5 @@
-// ============================================================
-// PRODUCTO API
-// ============================================================
+
+
 
 import axios from "axios";
 import type { Producto, ProductoCreate, ProductoUpdate } from "../types/producto";

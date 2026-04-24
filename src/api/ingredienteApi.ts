@@ -1,6 +1,3 @@
-// ============================================================
-// INGREDIENTE API
-// ============================================================
 
 import axios from "axios";
 import type { Ingrediente, IngredienteCreate, IngredienteUpdate } from "../types/ingrediente";

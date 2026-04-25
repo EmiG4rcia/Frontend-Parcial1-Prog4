@@ -1,18 +1,15 @@
-// ============================================================
-// PRODUCTO DETAIL PAGE
-// ============================================================
-// Página de detalle de un producto individual.
-// useParams extrae el :id de la URL
-// Muestra relaciones con nombres reales de categorías e ingredientes
-// Permite vincular/desvincular categorías e ingredientes
-// ============================================================
 
-import { useState } from "react";
+// Página de detalle de un producto — solo lectura.
+// useParams extrae el :id de la URL.
+// Muestra las relaciones con nombres reales de categorías
+// e ingredientes obtenidos del backend.
+// No permite editar ni vincular desde esta página.
+
 import { useParams, useNavigate } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { getProductoById } from "../api/productoApi";
-import { getCategorias } from "../api/categoriaApi";
-import { getIngredientes } from "../api/ingredienteApi";
+import { getCategoriaById } from "../api/categoriaApi";
+import { getIngredienteById } from "../api/ingredienteApi";
 import axios from "axios";
 
 const API = "http://localhost:8000";
@@ -20,31 +17,12 @@ const API = "http://localhost:8000";
 export default function ProductoDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  // Estado para los selects de vinculación
-  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState("");
-  const [esPrincipal, setEsPrincipal] = useState(false);
-  const [ingredienteSeleccionado, setIngredienteSeleccionado] = useState("");
-  const [esRemovible, setEsRemovible] = useState(false);
 
   // Query del producto
   const { data: producto, isLoading, isError } = useQuery({
     queryKey: ["productos", id],
     queryFn: () => getProductoById(Number(id)),
     enabled: !!id,
-  });
-
-  // Query de todas las categorías (para el select)
-  const { data: todasCategorias } = useQuery({
-    queryKey: ["categorias"],
-    queryFn: getCategorias,
-  });
-
-  // Query de todos los ingredientes (para el select)
-  const { data: todosIngredientes } = useQuery({
-    queryKey: ["ingredientes"],
-    queryFn: getIngredientes,
   });
 
   // Query de categorías del producto
@@ -67,66 +45,43 @@ export default function ProductoDetailPage() {
     enabled: !!id,
   });
 
-  // Mutation: vincular categoría
-  const vincularCategoriaMutation = useMutation({
-    mutationFn: async () => {
-      await axios.post(`${API}/producto-categorias/`, {
-        producto_id: Number(id),
-        categoria_id: Number(categoriaSeleccionada),
-        es_principal: esPrincipal,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["producto-categorias", id] });
-      setCategoriaSeleccionada("");
-      setEsPrincipal(false);
+  // Query de todas las categorías para obtener nombres
+  const { data: todasCategorias } = useQuery({
+    queryKey: ["categorias"],
+    queryFn: async () => {
+      const res = await axios.get(`${API}/categorias/`);
+      return res.data;
     },
   });
 
-  // Mutation: desvincular categoría
-  const desvincularCategoriaMutation = useMutation({
-    mutationFn: async (categoriaId: number) => {
-      await axios.delete(`${API}/producto-categorias/${id}/${categoriaId}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["producto-categorias", id] });
-    },
-  });
-
-  // Mutation: vincular ingrediente
-  const vincularIngredienteMutation = useMutation({
-    mutationFn: async () => {
-      await axios.post(`${API}/producto-ingredientes/`, {
-        producto_id: Number(id),
-        ingrediente_id: Number(ingredienteSeleccionado),
-        es_removible: esRemovible,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["producto-ingredientes", id] });
-      setIngredienteSeleccionado("");
-      setEsRemovible(false);
+  // Query de todos los ingredientes para obtener nombres
+  const { data: todosIngredientes } = useQuery({
+    queryKey: ["ingredientes"],
+    queryFn: async () => {
+      const res = await axios.get(`${API}/ingredientes/`);
+      return res.data;
     },
   });
 
-  // Mutation: desvincular ingrediente
-  const desvincularIngredienteMutation = useMutation({
-    mutationFn: async (ingredienteId: number) => {
-      await axios.delete(`${API}/producto-ingredientes/${id}/${ingredienteId}`);
+  // Query de ruta completa para cada categoría del producto
+  const { data: rutaCategoria } = useQuery({
+    queryKey: ["categoria-ruta", productosCategorias?.[0]?.categoria_id],
+    queryFn: async () => {
+      const principal = productosCategorias?.find((pc: any) => pc.es_principal);
+      if (!principal) return null;
+      const res = await axios.get(`${API}/categorias/${principal.categoria_id}/ruta`);
+      return res.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["producto-ingredientes", id] });
-    },
+    enabled: !!productosCategorias && productosCategorias.length > 0,
   });
 
-  // Helpers para obtener nombres reales
-  const getNombreCategoria = (categoriaId: number) => {
-    return todasCategorias?.find((c) => c.id === categoriaId)?.nombre ?? `ID: ${categoriaId}`;
-  };
+  function getNombreCategoria(categoriaId: number): string {
+    return todasCategorias?.find((c: any) => c.id === categoriaId)?.nombre ?? `ID: ${categoriaId}`;
+  }
 
-  const getNombreIngrediente = (ingredienteId: number) => {
-    return todosIngredientes?.find((i) => i.id === ingredienteId)?.nombre ?? `ID: ${ingredienteId}`;
-  };
+  function getNombreIngrediente(ingredienteId: number): string {
+    return todosIngredientes?.find((i: any) => i.id === ingredienteId)?.nombre ?? `ID: ${ingredienteId}`;
+  }
 
   if (isLoading) return (
     <div className="flex justify-center items-center h-64">
@@ -197,75 +152,50 @@ export default function ProductoDetailPage() {
           </p>
         </div>
 
-        {/* Categorías vinculadas */}
+        {/* Categoría principal con ruta completa */}
         <div className="border-t pt-4">
-          <h3 className="text-sm font-semibold text-gray-700 mb-2">Categorías</h3>
-          <div className="flex gap-2 flex-wrap mb-3">
-            {productosCategorias && productosCategorias.length > 0 ? (
-              productosCategorias.map((pc: any) => (
-                <span
+          <h3 className="text-sm font-semibold text-gray-700 mb-2">
+            Categorías
+          </h3>
+          {productosCategorias && productosCategorias.length > 0 ? (
+            <div className="space-y-2">
+              {productosCategorias.map((pc: any) => (
+                <div
                   key={pc.categoria_id}
-                  className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${
                     pc.es_principal
-                      ? "bg-blue-100 text-blue-700"
-                      : "bg-gray-100 text-gray-600"
+                      ? "bg-blue-50 border border-blue-200"
+                      : "bg-gray-50 border border-gray-200"
                   }`}
                 >
-                  {pc.es_principal ? "⭐ " : ""}
-                  {getNombreCategoria(pc.categoria_id)}
-                  <button
-                    onClick={() => desvincularCategoriaMutation.mutate(pc.categoria_id)}
-                    className="ml-1 text-red-400 hover:text-red-600 font-bold"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))
-            ) : (
-              <p className="text-gray-400 text-sm">Sin categorías asignadas.</p>
-            )}
-          </div>
-
-          {/* Vincular nueva categoría */}
-          <div className="flex gap-2 items-center flex-wrap">
-            <select
-              value={categoriaSeleccionada}
-              onChange={(e) => setCategoriaSeleccionada(e.target.value)}
-              className="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Seleccionar categoría...</option>
-              {todasCategorias?.map((c) => (
-                <option key={c.id} value={c.id}>{c.nombre}</option>
+                  {pc.es_principal && (
+                    <span className="text-blue-600 font-bold text-xs">⭐ Principal</span>
+                  )}
+                  <span className="text-gray-700">
+                    {pc.es_principal && rutaCategoria
+                      ? rutaCategoria.path
+                      : getNombreCategoria(pc.categoria_id)
+                    }
+                  </span>
+                </div>
               ))}
-            </select>
-            <label className="flex items-center gap-1 text-sm text-gray-600">
-              <input
-                type="checkbox"
-                checked={esPrincipal}
-                onChange={(e) => setEsPrincipal(e.target.checked)}
-                className="w-4 h-4"
-              />
-              Principal
-            </label>
-            <button
-              onClick={() => vincularCategoriaMutation.mutate()}
-              disabled={!categoriaSeleccionada}
-              className="bg-blue-600 text-white px-3 py-1.5 rounded-md text-sm hover:bg-blue-700 disabled:opacity-50"
-            >
-              + Vincular
-            </button>
-          </div>
+            </div>
+          ) : (
+            <p className="text-gray-400 text-sm">Sin categorías asignadas.</p>
+          )}
         </div>
 
-        {/* Ingredientes vinculados */}
+        {/* Ingredientes */}
         <div className="border-t pt-4">
-          <h3 className="text-sm font-semibold text-gray-700 mb-2">Ingredientes</h3>
-          <div className="flex gap-2 flex-wrap mb-3">
-            {productosIngredientes && productosIngredientes.length > 0 ? (
-              productosIngredientes.map((pi: any) => (
+          <h3 className="text-sm font-semibold text-gray-700 mb-2">
+            Ingredientes
+          </h3>
+          {productosIngredientes && productosIngredientes.length > 0 ? (
+            <div className="flex gap-2 flex-wrap">
+              {productosIngredientes.map((pi: any) => (
                 <span
                   key={pi.ingrediente_id}
-                  className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
+                  className={`px-3 py-1 rounded-full text-xs font-medium ${
                     pi.es_removible
                       ? "bg-yellow-100 text-yellow-700"
                       : "bg-gray-100 text-gray-600"
@@ -273,48 +203,12 @@ export default function ProductoDetailPage() {
                 >
                   {pi.es_removible ? "✂ " : ""}
                   {getNombreIngrediente(pi.ingrediente_id)}
-                  <button
-                    onClick={() => desvincularIngredienteMutation.mutate(pi.ingrediente_id)}
-                    className="ml-1 text-red-400 hover:text-red-600 font-bold"
-                  >
-                    ×
-                  </button>
                 </span>
-              ))
-            ) : (
-              <p className="text-gray-400 text-sm">Sin ingredientes asignados.</p>
-            )}
-          </div>
-
-          {/* Vincular nuevo ingrediente */}
-          <div className="flex gap-2 items-center flex-wrap">
-            <select
-              value={ingredienteSeleccionado}
-              onChange={(e) => setIngredienteSeleccionado(e.target.value)}
-              className="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Seleccionar ingrediente...</option>
-              {todosIngredientes?.map((i) => (
-                <option key={i.id} value={i.id}>{i.nombre}</option>
               ))}
-            </select>
-            <label className="flex items-center gap-1 text-sm text-gray-600">
-              <input
-                type="checkbox"
-                checked={esRemovible}
-                onChange={(e) => setEsRemovible(e.target.checked)}
-                className="w-4 h-4"
-              />
-              Removible
-            </label>
-            <button
-              onClick={() => vincularIngredienteMutation.mutate()}
-              disabled={!ingredienteSeleccionado}
-              className="bg-blue-600 text-white px-3 py-1.5 rounded-md text-sm hover:bg-blue-700 disabled:opacity-50"
-            >
-              + Vincular
-            </button>
-          </div>
+            </div>
+          ) : (
+            <p className="text-gray-400 text-sm">Sin ingredientes asignados.</p>
+          )}
         </div>
       </div>
     </div>

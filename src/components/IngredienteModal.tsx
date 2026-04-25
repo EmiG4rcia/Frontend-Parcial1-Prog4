@@ -1,6 +1,4 @@
-// ============================================================
-// INGREDIENTE MODAL COMPONENT
-// ============================================================
+
 
 import { useState, useEffect } from "react";
 import type { Ingrediente, IngredienteCreate } from "../types/ingrediente";
@@ -37,7 +35,7 @@ export default function IngredienteModal({
   if (!isOpen) return null;
 
   function handleSubmit() {
-    if (!nombre.trim()) return;
+    if (!nombre.trim()) return; 
     onSubmit({
       nombre: nombre.trim(),
       descripcion: descripcion.trim() || undefined,

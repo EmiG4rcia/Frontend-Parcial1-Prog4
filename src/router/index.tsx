@@ -1,14 +1,13 @@
-// ============================================================
-// ROUTER
-// ============================================================
+
+//klista de funciones
+
 // Configura la navegación de la SPA con react-router-dom.
 // BrowserRouter — usa la API de historial del navegador
 //   para navegación sin recargas de página.
-// Routes — contenedor de todas las rutas
+// Routes —  contenedor de todas las rutas
 // Route — define una ruta con su path y componente
 // path="/productos/:id" — ruta dinámica. El :id es un
 //   parámetro que se puede leer con useParams() en el componente.
-// ============================================================
 
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "../components/Navbar";

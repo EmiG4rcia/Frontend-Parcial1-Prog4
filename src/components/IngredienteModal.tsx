@@ -35,7 +35,7 @@ export default function IngredienteModal({
   if (!isOpen) return null;
 
   function handleSubmit() {
-    if (!nombre.trim()) return;
+    if (!nombre.trim()) return; 
     onSubmit({
       nombre: nombre.trim(),
       descripcion: descripcion.trim() || undefined,

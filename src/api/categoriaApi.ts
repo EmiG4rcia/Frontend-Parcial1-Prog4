@@ -13,7 +13,7 @@
 import axios from "axios";
 import type { Categoria, CategoriaCreate, CategoriaUpdate, CategoriaWithLevel } from "../types/categoria";
 
-const BASE_URL = "http:localhost:8000/categorias";
+const BASE_URL = "http://localhost:8000/categorias";
 
 // Endpoints existentes
 

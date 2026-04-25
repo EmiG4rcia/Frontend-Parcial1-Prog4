@@ -1,3 +1,9 @@
+## Video de presentación
+
+https://youtu.be/ZdeUw92ZCuE
+
+
+
 # Parcial 1 — Frontend (React + TypeScript)
 
 Interfaz de usuario desarrollada con React, TypeScript y TanStack Query para el sistema de catálogo de productos.
@@ -26,6 +32,3 @@ pnpm dev
 ```
 
 Requiere el backend corriendo en `http://localhost:8000`.
-
-## Video de presentación
-[Link al video — pendiente de grabación]

@@ -238,7 +238,7 @@ export default function ProductosPage() {
                   <td className="px-4 py-3 text-gray-500">{producto.id}</td>
                   <td className="px-4 py-3">
                     <ProductoImagen
-                      src={producto.imagenes_url}
+                      src={producto.imagenes_url?.[0] ?? null}
                       alt={producto.nombre}
                     />
                   </td>
@@ -265,7 +265,7 @@ export default function ProductosPage() {
                     )}
                   </td>
                   <td className="px-4 py-3 flex gap-3">
-                   <button
+                  <button
                     onClick={() => navigate(`/productos/${producto.id}`)}
                     className="text-purple-600 hover:underline text-sm"
                   >
